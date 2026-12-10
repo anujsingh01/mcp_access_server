@@ -4,7 +4,9 @@
     'category': 'Productivity',
     'summary': 'Connect your Odoo ERP with AI agents through Model Context Protocol (MCP).',
     'description': """
-MCP server inside Odoo (working name).
+Odoo MCP Server – AI Agent Connector
+
+Connect your Odoo ERP with AI agents through Model Context Protocol (MCP).
 
 MCP address, OAuth sign-in with administrator approval of each AI app,
 read tools, request log,
