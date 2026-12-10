@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="ir_cron_mcp_cleanup" model="ir.cron">
+        <field name="name">MCP Server: remove old logs, counters and codes</field>
+        <field name="model_id" ref="model_mcp_request_log"/>
+        <field name="state">code</field>
+        <field name="code">
+model._gc_logs()
+env['mcp.rate.counter']._gc()
+env['mcp.oauth.code']._gc()
+        </field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="ir_cron_mcp_expire_changes" model="ir.cron">
+        <field name="name">MCP Server: expire pending changes</field>
+        <field name="model_id" ref="model_mcp_pending_change"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_expire()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+    </record>
+    <record id="seq_mcp_pending_change" model="ir.sequence">
+        <field name="name">MCP pending change</field>
+        <field name="code">mcp.pending.change</field>
+        <field name="prefix">MCP/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

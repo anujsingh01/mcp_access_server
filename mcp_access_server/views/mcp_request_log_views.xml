@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mcp_request_log_list" model="ir.ui.view">
+        <field name="name">mcp.request.log.list</field>
+        <field name="model">mcp.request.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="result == 'error'" decoration-warning="result == 'refused'">
+                <field name="create_date" string="Time"/>
+                <field name="user_id"/>
+                <field name="app_name"/>
+                <field name="rpc_method"/>
+                <field name="tool_name"/>
+                <field name="model_name"/>
+                <field name="record_count"/>
+                <field name="result" widget="badge"/>
+                <field name="reason" optional="show"/>
+                <field name="http_status" optional="hide"/>
+                <field name="duration_ms" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="mcp_request_log_form" model="ir.ui.view">
+        <field name="name">mcp.request.log.form</field>
+        <field name="model">mcp.request.log</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="create_date" string="Time"/>
+                            <field name="user_id"/>
+                            <field name="app_name"/>
+                            <field name="auth_method"/>
+                            <field name="ip_address"/>
+                        </group>
+                        <group>
+                            <field name="result"/>
+                            <field name="http_status"/>
+                            <field name="protocol_version"/>
+                            <field name="rpc_method"/>
+                            <field name="tool_name"/>
+                            <field name="duration_ms"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="model_name"/>
+                        <field name="record_count"/>
+                        <field name="record_ids"/>
+                        <field name="arguments"/>
+                        <field name="reason"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="mcp_request_log_search" model="ir.ui.view">
+        <field name="name">mcp.request.log.search</field>
+        <field name="model">mcp.request.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="app_name"/>
+                <field name="tool_name"/>
+                <field name="model_name"/>
+                <filter name="refused" string="Refused" domain="[('result', '=', 'refused')]"/>
+                <filter name="errors" string="Errors" domain="[('result', '=', 'error')]"/>
+                <separator/>
+                <filter name="today" string="Today" domain="[('create_date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                <filter name="group_app" string="AI app" context="{'group_by': 'app_name'}"/>
+                <filter name="group_result" string="Result" context="{'group_by': 'result'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mcp_request_log" model="ir.actions.act_window">
+        <field name="name">Request Log</field>
+        <field name="res_model">mcp.request.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No request yet</p>
+            <p>Every request from an AI app is listed here: who asked, which tool and model, and whether it was done or refused.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mcp_pending_change_list" model="ir.ui.view">
+        <field name="name">mcp.pending.change.list</field>
+        <field name="model">mcp.pending.change</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-muted="state in ('rejected', 'expired')"
+                  decoration-danger="state == 'failed'" decoration-success="state == 'applied'">
+                <field name="name"/>
+                <field name="create_date" string="Asked on"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="app_name"/>
+                <field name="operation"/>
+                <field name="model_description"/>
+                <field name="res_id"/>
+                <field name="expires_at" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state in ('pending', 'to_approve')"
+                       decoration-success="state == 'applied'" decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="mcp_pending_change_form" model="ir.ui.view">
+        <field name="name">mcp.pending.change.form</field>
+        <field name="model">mcp.pending.change</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm and apply" class="btn-primary"
+                            invisible="not can_confirm"/>
+                    <button name="action_approve" type="object" string="Approve and apply" class="btn-primary"
+                            invisible="not can_approve"/>
+                    <button name="action_reject" type="object" string="Reject"
+                            invisible="not can_reject"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,to_approve,applied"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <div class="alert alert-info" role="alert" invisible="state not in ('pending', 'to_approve')">
+                        Nothing has been changed yet. When it is confirmed or approved, the change is checked
+                        again and applied as the person who asked for it, with their own Odoo access rights.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'failed'">
+                        <field name="error"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="app_name"/>
+                            <field name="operation"/>
+                            <field name="model_description"/>
+                            <field name="model" groups="base.group_no_one"/>
+                            <field name="record_name" invisible="not res_id"/>
+                            <field name="res_id" invisible="not res_id" groups="base.group_no_one"/>
+                        </group>
+                        <group>
+                            <field name="create_date" string="Asked on"/>
+                            <field name="expires_at"/>
+                            <field name="approval_required"/>
+                            <field name="approver_ids" widget="many2many_tags" invisible="not approval_required"/>
+                            <field name="decided_by_id" invisible="not decided_by_id"/>
+                            <field name="decided_date" invisible="not decided_date"/>
+                            <field name="can_confirm" invisible="1"/>
+                            <field name="can_approve" invisible="1"/>
+                            <field name="can_reject" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="diff_html" nolabel="1"/>
+                    <group groups="base.group_no_one" string="Raw values">
+                        <field name="values_json"/>
+                        <field name="old_values_json"/>
+                        <field name="applied_old_json"/>
+                        <field name="applied_new_json"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="mcp_pending_change_search" model="ir.ui.view">
+        <field name="name">mcp.pending.change.search</field>
+        <field name="model">mcp.pending.change</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="model"/>
+                <field name="app_name"/>
+                <filter name="open" string="Waiting" domain="[('state', 'in', ('pending', 'to_approve'))]"/>
+                <filter name="mine" string="Asked by me" domain="[('user_id', '=', uid)]"/>
+                <filter name="to_approve_by_me" string="To approve by me"
+                        domain="[('state', '=', 'to_approve'), ('approver_ids', 'in', uid)]"/>
+                <separator/>
+                <filter name="applied" string="Applied" domain="[('state', '=', 'applied')]"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="Requested by" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mcp_pending_change" model="ir.actions.act_window">
+        <field name="name">Changes</field>
+        <field name="res_model">mcp.pending.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No changes from AI apps</p>
+            <p>When an AI app asks to create or update a record or to post a note, nothing is written
+               until the user confirms it here (or a manager approves it).</p>
+        </field>
+    </record>
+
+    <record id="action_mcp_my_pending_change" model="ir.actions.act_window">
+        <field name="name">My Pending Changes</field>
+        <field name="res_model">mcp.pending.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('user_id', '=', uid)]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No pending change</p>
+            <p>Changes the AI asked for appear here until you confirm or reject them.</p>
+        </field>
+    </record>
+
+    <record id="action_mcp_pending_change_to_approve" model="ir.actions.act_window">
+        <field name="name">To Approve</field>
+        <field name="res_model">mcp.pending.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('approver_ids', 'in', uid)]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to approve</p>
+            <p>Changes the AI asked for, waiting for your approval, appear here.</p>
+        </field>
+    </record>
+</odoo>

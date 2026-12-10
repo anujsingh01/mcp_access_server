@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="oauth_page" name="MCP sign-in">
+        <t t-call="web.login_layout">
+            <div class="mcp-oauth-page">
+                <t t-if="kind == 'consent'">
+                    <h4 class="mb-3">Connect <t t-out="app.name"/> to Odoo</h4>
+                    <p><strong t-out="app.name"/> asks to use Odoo as
+                        <strong t-out="user.name"/>.</p>
+                    <p class="small text-muted">
+                        <t t-if="client_host">Verified app address: <strong t-out="client_host"/><br/></t>
+                        <t t-if="redirect_local">After you allow it, you return to an app on
+                            <strong>this computer</strong> (<t t-out="redirect_host"/>).</t>
+                        <t t-elif="redirect_host">After you allow it, you return to
+                            <strong t-out="redirect_host"/>.</t>
+                        Only allow it if you started this connection yourself.
+                    </p>
+                    <ul>
+                        <li>It sees only what your Odoo access rights and your MCP access group allow.</li>
+                        <li>It cannot change anything by itself: a change it asks for waits until you
+                            confirm it in Odoo (or a manager approves it).</li>
+                        <li>Every request is logged.</li>
+                        <li>Your administrator can disconnect it at any time.</li>
+                    </ul>
+                    <form method="post" t-att-action="request.httprequest.path">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <t t-foreach="['client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state', 'scope', 'resource']" t-as="param_name">
+                            <input t-if="params.get(param_name)" type="hidden" t-att-name="param_name" t-att-value="params.get(param_name)"/>
+                        </t>
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="submit" name="decision" value="allow" class="btn btn-primary">Allow</button>
+                            <button type="submit" name="decision" value="deny" class="btn btn-secondary">Deny</button>
+                        </div>
+                    </form>
+                </t>
+                <t t-elif="kind == 'pending'">
+                    <h4 class="mb-3">Waiting for approval</h4>
+                    <p><strong t-out="app.name"/> is not approved to use this Odoo.
+                        Ask your administrator to approve it under MCP Server ‣ Connections ‣ AI Apps,
+                        then connect again.</p>
+                </t>
+                <t t-elif="kind == 'blocked'">
+                    <h4 class="mb-3">AI app blocked</h4>
+                    <p>Your Odoo administrator has blocked <strong t-out="app.name"/>.</p>
+                </t>
+                <t t-else="">
+                    <h4 class="mb-3">Cannot connect</h4>
+                    <p t-out="message"/>
+                </t>
+            </div>
+        </t>
+    </template>
+</odoo>

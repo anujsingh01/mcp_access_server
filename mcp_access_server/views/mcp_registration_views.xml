@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mcp_registration_form" model="ir.ui.view">
+        <field name="name">mcp.registration.form</field>
+        <field name="model">mcp.registration</field>
+        <field name="arch" type="xml">
+            <form string="MCP Server - User Verification">
+                <field name="state" invisible="1"/>
+                <div class="alert alert-success" role="status" invisible="not info_message">
+                    <field name="info_message" nolabel="1"/>
+                </div>
+                <div class="alert alert-danger" role="alert" invisible="not error_message">
+                    <field name="error_message" nolabel="1"/>
+                </div>
+                <p invisible="state != 'details'" class="fs-6 mb-3">
+                    An OTP is required to authenticate a valid user. Enter your details below to activate this module.
+                </p>
+                <group invisible="state != 'details'">
+                    <field name="name" placeholder="Your full name" required="state == 'details'"/>
+                    <field name="email" widget="email" placeholder="name@company.com"
+                           required="state == 'details'"/>
+                    <field name="country_id" options="{'no_create': True, 'no_open': True}"
+                           required="state == 'details'"/>
+                    <field name="phone" widget="phone" placeholder="Mobile number"
+                           required="state == 'details'"/>
+                </group>
+                <group invisible="state != 'otp'">
+                    <field name="sent_mobile" string="Mobile Number"/>
+                    <field name="sent_email" string="Email"/>
+                    <field name="otp" placeholder="6-digit OTP" required="state == 'otp'"/>
+                </group>
+                <footer>
+                    <button name="action_send_otp" string="Send OTP" type="object" class="btn-primary"
+                            invisible="state != 'details'" data-hotkey="q"/>
+                    <button name="action_verify_otp" string="Verify OTP" type="object" class="btn-primary"
+                            invisible="state != 'otp'" data-hotkey="q"/>
+                    <button name="action_resend_otp" string="Resend OTP" type="object" class="btn-secondary"
+                            invisible="state != 'otp'"/>
+                    <button name="action_back" string="Change Details" type="object" class="btn-secondary"
+                            invisible="state != 'otp'"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mcp_registration" model="ir.actions.act_window">
+        <field name="name">MCP Server - User Verification</field>
+        <field name="res_model">mcp.registration</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_mcp_registration_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <!-- popup right after the module is installed from Apps -->
+    <data noupdate="1">
+        <record id="todo_mcp_registration" model="ir.actions.todo">
+            <field name="name">MCP Server - User Verification</field>
+            <field name="action_id" ref="action_mcp_registration"/>
+            <field name="sequence">1</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_mcp" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.mcp</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="90"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="MCP Server" string="MCP Server" name="mcp_access_server" groups="base.group_system">
+                    <block title="MCP service" name="mcp_service">
+                        <setting id="mcp_enabled" string="Enable MCP Server"
+                                 help="Let AI apps connect to this Odoo. Nothing is hosted outside Odoo.">
+                            <field name="mcp_enabled"/>
+                            <div class="mt8" invisible="not mcp_enabled">
+                                <span class="o_form_label">Server address</span>
+                                <div><field name="mcp_server_url" widget="CopyClipboardChar" readonly="1" class="w-100"/></div>
+                                <div class="text-muted">Add this address in the AI app as a custom connector.</div>
+                                <field name="mcp_proxy_mode_off" invisible="1"/>
+                                <div class="alert alert-warning mt8 mb0" role="alert" invisible="not mcp_proxy_mode_off">
+                                    Odoo runs without <code>proxy_mode</code>. If Odoo is reached through a
+                                    reverse proxy or tunnel (nginx, Cloudflare Tunnel), it tells Claude and ChatGPT
+                                    to use <code>http://</code> addresses and they stop right after sign-in.
+                                    Start Odoo with <code>--proxy-mode</code> (or <code>proxy_mode = True</code>
+                                    in its configuration file).
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Sign-in" name="mcp_login">
+                        <setting id="mcp_oauth" string="Sign in with Odoo (OAuth)"
+                                 help="For Claude and ChatGPT from outside Odoo. Each AI app must be approved first.">
+                            <field name="mcp_oauth_enabled"/>
+                        </setting>
+                    </block>
+                    <block title="Safety" name="mcp_safety">
+                        <setting id="mcp_max_records" string="Max records per request">
+                            <field name="mcp_max_records"/>
+                        </setting>
+                        <setting id="mcp_rate_limit" string="Requests per minute per user">
+                            <field name="mcp_rate_limit_per_minute"/>
+                        </setting>
+                        <setting id="mcp_pending_expiry" string="Pending changes expire after (hours)"
+                                 help="A change the AI asked for is dropped if nobody confirms or approves it in time.">
+                            <field name="mcp_pending_expiry_hours"/>
+                        </setting>
+                        <setting id="mcp_log_retention" string="Keep logs (months)"
+                                 help="Older log entries are removed automatically.">
+                            <field name="mcp_log_retention_months"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_mcp_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'mcp_access_server', 'bin_size': False}</field>
+    </record>
+</odoo>

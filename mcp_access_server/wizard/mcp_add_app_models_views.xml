@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mcp_add_app_models_form" model="ir.ui.view">
+        <field name="name">mcp.add.app.models.form</field>
+        <field name="model">mcp.add.app.models</field>
+        <field name="arch" type="xml">
+            <form string="Add models of an app">
+                <field name="group_id" invisible="1"/>
+                <field name="available_app_ids" invisible="1"/>
+                <group>
+                    <field name="app_id" options="{'no_create': True, 'no_open': True}" placeholder="e.g. Sales"/>
+                </group>
+                <div invisible="not app_id">
+                    <p class="text-muted">
+                        Only the app's own models are offered. Models it shares with other apps,
+                        such as Contacts or Products, are added separately. Remove any model the
+                        group should not use.
+                    </p>
+                    <field name="model_ids" options="{'no_create': True}">
+                        <list>
+                            <field name="name" string="Model"/>
+                            <field name="model" string="Technical name"/>
+                        </list>
+                    </field>
+                    <p class="text-muted" invisible="not already_count">
+                        <field name="already_count" class="oe_inline"/> model(s) of this app are already in the group.
+                    </p>
+                </div>
+                <footer>
+                    <button name="action_add" type="object" string="Add to group" class="btn-primary"
+                            invisible="not model_ids"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

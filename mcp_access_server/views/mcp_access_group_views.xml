@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mcp_access_group_list" model="ir.ui.view">
+        <field name="name">mcp.access.group.list</field>
+        <field name="model">mcp.access.group</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="member_count" string="Members"/>
+                <field name="model_count" string="Models"/>
+                <field name="tool_count" string="Tools"/>
+                <field name="data_scope" widget="badge"/>
+                <field name="company_id" optional="hide" groups="base.group_multi_company"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="mcp_access_group_form" model="ir.ui.view">
+        <field name="name">mcp.access.group.form</field>
+        <field name="model">mcp.access.group</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Sales Team"/></h1></div>
+                    <group>
+                        <group name="scope">
+                            <field name="data_scope"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group name="apps">
+                            <field name="app_ids" widget="many2many_tags" placeholder="All approved AI apps"/>
+                            <field name="tool_ids" widget="many2many_tags"/>
+                        </group>
+                        <group name="changes" string="Changes">
+                            <field name="approval_required"/>
+                            <field name="approver_ids" widget="many2many_tags" invisible="not approval_required"
+                                   placeholder="MCP administrators" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Model Access" name="models">
+                            <button name="action_add_app_models" type="object" string="Add models of an app"
+                                    icon="fa-plus" class="btn-secondary mb-2"/>
+                            <field name="model_line_ids">
+                                <list editable="bottom">
+                                    <field name="model_id" options="{'no_create': True}"/>
+                                    <field name="hidden_field_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                    <field name="owner_path" string="Owner field (own records)"/>
+                                    <field name="perm_read" string="Read" readonly="1"/>
+                                    <field name="perm_create" string="Create"/>
+                                    <field name="perm_update" string="Update"/>
+                                    <field name="perm_note" string="Post note"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Members see only these models, without the hidden fields. Odoo's own access
+                                rights and record rules still apply on top: a group never gives more than Odoo.
+                                Create, Update and Post note never write directly: the AI app gets a pending change
+                                that the user confirms in Odoo, or a manager approves when the group requires it.
+                            </p>
+                        </page>
+                        <page string="Members" name="members">
+                            <group name="member_users">
+                                <field name="user_ids" string="Users" widget="many2many_tags"
+                                       options="{'no_create': True}" placeholder="Add users..."/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="mcp_access_group_search" model="ir.ui.view">
+        <field name="name">mcp.access.group.search</field>
+        <field name="model">mcp.access.group</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="user_ids" string="Member"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mcp_access_group" model="ir.actions.act_window">
+        <field name="name">Access Groups</field>
+        <field name="res_model">mcp.access.group</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create an MCP Access Group</p>
+            <p>A user gets MCP access only through a group. The group decides which models,
+               fields, tools and records the user's AI app can reach.</p>
+        </field>
+    </record>
+
+    <record id="action_mcp_create_example_groups" model="ir.actions.server">
+        <field name="name">Create example groups</field>
+        <field name="model_id" ref="model_mcp_access_group"/>
+        <field name="binding_model_id" ref="model_mcp_access_group"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = model.action_create_example_groups()</field>
+        <field name="group_ids" eval="[Command.link(ref('group_mcp_admin'))]"/>
+    </record>
+
+    <record id="mcp_model_config_list" model="ir.ui.view">
+        <field name="name">mcp.model.config.list</field>
+        <field name="model">mcp.model.config</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="model_id" options="{'no_create': True}"/>
+                <field name="owner_path"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mcp_model_config" model="ir.actions.act_window">
+        <field name="name">Model Settings</field>
+        <field name="res_model">mcp.model.config</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No model settings yet</p>
+            <p>Set the owner field of a model (for example Salesperson on sales orders), used by the "Own records" data scope.</p>
+        </field>
+    </record>
+</odoo>

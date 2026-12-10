@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_mcp_root" name="MCP Server" sequence="95"
+              groups="group_mcp_user" web_icon="mcp_access_server,static/description/icon.png"/>
+
+    <!-- Who may use what (administrators). The app opens here for them. -->
+    <menuitem id="menu_mcp_admin" name="Access" parent="menu_mcp_root" sequence="10"
+              groups="group_mcp_admin"/>
+    <menuitem id="menu_mcp_groups" name="Access Groups" parent="menu_mcp_admin" sequence="5"
+              action="action_mcp_access_group"/>
+    <menuitem id="menu_mcp_model_config" name="Model Settings" parent="menu_mcp_admin" sequence="20"
+              action="action_mcp_model_config"/>
+    <!-- OTP registration: the module refuses every MCP request until it is done -->
+    <menuitem id="menu_mcp_registration" name="Activate (OTP)" parent="menu_mcp_admin" sequence="90"
+              action="action_mcp_registration"/>
+
+    <!-- AI apps -->
+    <menuitem id="menu_mcp_connections" name="Connections" parent="menu_mcp_root" sequence="15"
+              groups="group_mcp_admin"/>
+    <!-- Claude and ChatGPT register themselves on first connect and wait here for approval. -->
+    <menuitem id="menu_mcp_ai_apps" name="AI Apps" parent="menu_mcp_connections" sequence="5"
+              action="action_mcp_oauth_app"/>
+
+    <!-- What happened -->
+    <menuitem id="menu_mcp_activity" name="Activity" parent="menu_mcp_root" sequence="20"
+              groups="group_mcp_admin"/>
+    <menuitem id="menu_mcp_all_changes" name="Changes" parent="menu_mcp_activity" sequence="5"
+              action="action_mcp_pending_change"/>
+    <menuitem id="menu_mcp_log" name="Request Log" parent="menu_mcp_activity" sequence="10"
+              action="action_mcp_request_log"/>
+
+    <menuitem id="menu_mcp_config" name="Configuration" parent="menu_mcp_root" sequence="90"
+              groups="base.group_system"/>
+    <menuitem id="menu_mcp_settings" name="Settings" parent="menu_mcp_config" sequence="5"
+              action="action_mcp_settings"/>
+</odoo>

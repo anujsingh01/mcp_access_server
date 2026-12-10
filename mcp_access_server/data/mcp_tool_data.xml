@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="tool_list_models" model="mcp.tool">
+        <field name="name">list_models</field><field name="title">List models</field><field name="kind">read</field><field name="sequence">10</field>
+    </record>
+    <record id="tool_list_fields" model="mcp.tool">
+        <field name="name">list_fields</field><field name="title">List fields</field><field name="kind">read</field><field name="sequence">20</field>
+    </record>
+    <record id="tool_search_records" model="mcp.tool">
+        <field name="name">search_records</field><field name="title">Search records</field><field name="kind">read</field><field name="sequence">30</field>
+    </record>
+    <record id="tool_read_record" model="mcp.tool">
+        <field name="name">read_record</field><field name="title">Read record</field><field name="kind">read</field><field name="sequence">40</field>
+    </record>
+    <record id="tool_count_records" model="mcp.tool">
+        <field name="name">count_records</field><field name="title">Count and summarise</field><field name="kind">read</field><field name="sequence">50</field>
+    </record>
+    <record id="tool_create_record" model="mcp.tool">
+        <field name="name">create_record</field><field name="title">Create record (pending)</field><field name="kind">change</field><field name="sequence">60</field>
+    </record>
+    <record id="tool_update_record" model="mcp.tool">
+        <field name="name">update_record</field><field name="title">Update record (pending)</field><field name="kind">change</field><field name="sequence">70</field>
+    </record>
+    <record id="tool_post_note" model="mcp.tool">
+        <field name="name">post_note</field><field name="title">Post note (pending)</field><field name="kind">change</field><field name="sequence">80</field>
+    </record>
+</odoo>
