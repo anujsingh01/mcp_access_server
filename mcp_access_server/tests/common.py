@@ -16,8 +16,6 @@ class McpHttpCase(HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # The OTP activation gate is tested in test_registration; elsewhere the server is active.
-        cls.env['ir.config_parameter'].sudo().set_param('mcp_access_server.registered', 'True')
         config = cls.env['mcp.config']
         config.set_setting('enabled', True)
         config.set_setting('rate_limit_per_minute', 1000)
@@ -52,7 +50,7 @@ class McpHttpCase(HttpCase):
     def url_open(self, url, data=None, files=None, timeout=12, headers=None, json=None, params=None,
                  allow_redirects=True, cookies=None, method=None):
         """Odoo 19's url_open (method, params, json, cookies), which the tests use.
-        Odoo 17's version only sends GET, or POST when there is a body."""
+        Odoo 18's version only sends GET, or POST when there is a body."""
         if not method and (data or files or json):
             method = 'POST'
         method = method or 'GET'

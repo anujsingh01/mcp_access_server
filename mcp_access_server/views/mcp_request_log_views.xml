@@ -4,7 +4,7 @@
         <field name="name">mcp.request.log.list</field>
         <field name="model">mcp.request.log</field>
         <field name="arch" type="xml">
-            <tree create="0" edit="0" delete="0" decoration-danger="result == 'error'" decoration-warning="result == 'refused'">
+            <list create="0" edit="0" delete="0" decoration-danger="result == 'error'" decoration-warning="result == 'refused'">
                 <field name="create_date" string="Time"/>
                 <field name="user_id"/>
                 <field name="app_name"/>
@@ -16,7 +16,7 @@
                 <field name="reason" optional="show"/>
                 <field name="http_status" optional="hide"/>
                 <field name="duration_ms" optional="hide"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -78,7 +78,7 @@
     <record id="action_mcp_request_log" model="ir.actions.act_window">
         <field name="name">Request Log</field>
         <field name="res_model">mcp.request.log</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No request yet</p>
             <p>Every request from an AI app is listed here: who asked, which tool and model, and whether it was done or refused.</p>

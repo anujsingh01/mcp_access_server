@@ -26,7 +26,7 @@ from odoo.exceptions import AccessError, MissingError, UserError, ValidationErro
 from odoo import fields as odoo_fields
 from odoo.models import READ_GROUP_DISPLAY_FORMAT, READ_GROUP_TIME_GRANULARITY
 from odoo.osv import expression
-from odoo.tools import DEFAULT_SERVER_DATE_FORMAT, DEFAULT_SERVER_DATETIME_FORMAT, get_lang
+from odoo.tools import DEFAULT_SERVER_DATE_FORMAT, DEFAULT_SERVER_DATETIME_FORMAT, date_utils, get_lang
 
 from .policy import Policy
 
@@ -43,15 +43,9 @@ DOMAIN_OPERATORS = {'=', '!=', '<', '>', '<=', '>=', '=?', 'in', 'not in', 'like
 AGGREGATE_FUNCTIONS = {'sum', 'avg', 'min', 'max', 'count', 'count_distinct'}
 GROUPBY_GRANULARITIES = {'day', 'week', 'month', 'quarter', 'year'}
 _NUMERIC = ('integer', 'float', 'monetary')
-# Odoo 17 sends ids above PostgreSQL's integer range to the database, which fails;
+# Odoo 18 sends ids above PostgreSQL's integer range to the database, which fails;
 # Odoo 19 simply finds nothing. Such ids cannot exist, so they are "not found".
 MAX_RECORD_ID = 2 ** 31 - 1
-
-
-def field_accessible(model, field):
-    """Whether the current user may access a field restricted with groups=
-    (Odoo 17 version of Odoo 18's ``field.is_accessible(env)``)."""
-    return model.env.su or not field.groups or model.user_has_groups(field.groups)
 _ORDERED = _NUMERIC + ('date', 'datetime')
 _ANY_STORED = _ORDERED + ('char', 'boolean', 'selection', 'many2one', 'text', 'html')
 AGGREGATE_TYPES = {'sum': _NUMERIC, 'avg': _NUMERIC, 'min': _ORDERED, 'max': _ORDERED,
@@ -97,7 +91,7 @@ class ToolContext:
         model = self.env.registry.get(model_name)
         if model is None or model._abstract or model._transient:
             return False
-        return self.env[model_name].check_access_rights('read', raise_exception=False)
+        return self.env[model_name].has_access('read')
 
     def get_model(self, model_name):
         if not isinstance(model_name, str) or not self.model_allowed(model_name):
@@ -118,7 +112,7 @@ class ToolContext:
                 # computed from a hidden field, here or on a linked model
                 # (e.g. complete_name from name, or res.users.name from the partner name)
                 continue
-            if not field_accessible(model, field):
+            if not field.is_accessible(model.env):   # Odoo 19: model._has_field_access(field, 'read')
                 continue
             if field.relational and not self.model_allowed(field.comodel_name):
                 continue
@@ -715,7 +709,7 @@ def _count_records(ctx, model, domain=None, groupby=None, aggregates=None, limit
 
 
 def _formatted_read_group(Model, domain, groupby, aggregates, limit=None):
-    """Odoo 17 stand-in for Odoo 19's ``formatted_read_group`` (web module).
+    """Odoo 18 stand-in for Odoo 19's ``formatted_read_group`` (web module).
 
     Same rows as in Odoo 19: one dict per group, keyed by the group-by and
     aggregate specs. A many2one value is ``(id, display_name)``; a date or
@@ -758,6 +752,9 @@ def _groupby_formatter(Model, groupby_spec):
             else:
                 label = babel.dates.format_date(value, format=READ_GROUP_DISPLAY_FORMAT[granularity],
                                                 locale=locale)
+            if granularity == 'week':
+                year, week = date_utils.weeknumber(babel.Locale.parse(locale), value)
+                label = f"W{week} {year:04}"
             return range_start.strftime(fmt), label
 
         return formatter_time_granularity

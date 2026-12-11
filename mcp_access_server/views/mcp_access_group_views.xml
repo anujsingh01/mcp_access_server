@@ -4,7 +4,7 @@
         <field name="name">mcp.access.group.list</field>
         <field name="model">mcp.access.group</field>
         <field name="arch" type="xml">
-            <tree>
+            <list>
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="member_count" string="Members"/>
@@ -13,7 +13,7 @@
                 <field name="data_scope" widget="badge"/>
                 <field name="company_id" optional="hide" groups="base.group_multi_company"/>
                 <field name="active" widget="boolean_toggle"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -46,7 +46,7 @@
                             <button name="action_add_app_models" type="object" string="Add models of an app"
                                     icon="fa-plus" class="btn-secondary mb-2"/>
                             <field name="model_line_ids">
-                                <tree editable="bottom">
+                                <list editable="bottom">
                                     <field name="model_id" options="{'no_create': True}"/>
                                     <field name="hidden_field_ids" widget="many2many_tags" options="{'no_create': True}"/>
                                     <field name="owner_path" string="Owner field (own records)"/>
@@ -54,7 +54,7 @@
                                     <field name="perm_create" string="Create"/>
                                     <field name="perm_update" string="Update"/>
                                     <field name="perm_note" string="Post note"/>
-                                </tree>
+                                </list>
                             </field>
                             <p class="text-muted">
                                 Members see only these models, without the hidden fields. Odoo's own access
@@ -90,7 +90,7 @@
     <record id="action_mcp_access_group" model="ir.actions.act_window">
         <field name="name">Access Groups</field>
         <field name="res_model">mcp.access.group</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create an MCP Access Group</p>
             <p>A user gets MCP access only through a group. The group decides which models,
@@ -112,17 +112,17 @@
         <field name="name">mcp.model.config.list</field>
         <field name="model">mcp.model.config</field>
         <field name="arch" type="xml">
-            <tree editable="bottom">
+            <list editable="bottom">
                 <field name="model_id" options="{'no_create': True}"/>
                 <field name="owner_path"/>
-            </tree>
+            </list>
         </field>
     </record>
 
     <record id="action_mcp_model_config" model="ir.actions.act_window">
         <field name="name">Model Settings</field>
         <field name="res_model">mcp.model.config</field>
-        <field name="view_mode">tree</field>
+        <field name="view_mode">list</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No model settings yet</p>
             <p>Set the owner field of a model (for example Salesperson on sales orders), used by the "Own records" data scope.</p>

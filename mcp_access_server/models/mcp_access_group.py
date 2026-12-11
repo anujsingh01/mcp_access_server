@@ -224,7 +224,7 @@ class McpAccessGroup(models.Model):
         add, remove = self.env['res.users'], self.env['res.users']
         for user in users.sudo().filtered(lambda u: not u.share):
             has_group = bool(self._groups_of_user(user))
-            # Odoo 17 stores implied groups in groups_id too: a user who gets MCP / User
+            # Odoo 18 stores implied groups in groups_id too: a user who gets MCP / User
             # through another group (MCP / Administrator) must keep it.
             in_group = group in user.groups_id
             implied = group in (user.groups_id - group).trans_implied_ids
@@ -388,7 +388,7 @@ class McpAccessGroupModel(models.Model):
         self.perm_read = True
 
     def _search_config_id(self, operator, value):
-        # Odoo 17 passes the operator as given ('=', '!=', 'in', 'not in'); Odoo 19
+        # Odoo 18 passes the operator as given ('=', '!=', 'in', 'not in'); Odoo 19
         # normalised it to 'in' / 'not in' before calling this method.
         if operator in ('=', '!='):
             operator = 'in' if operator == '=' else 'not in'
@@ -414,7 +414,7 @@ class McpAccessGroupModel(models.Model):
 
     @api.constrains('hidden_field_ids', 'model_id')
     def _check_hidden_fields(self):
-        # Odoo 19 runs constraints as superuser; Odoo 17 runs them as the current user,
+        # Odoo 19 runs constraints as superuser; Odoo 18 runs them as the current user,
         # who may lack Access Rights on ir.model.fields.
         for line in self.sudo():
             if line.hidden_field_ids.filtered(lambda f: f.model_id != line.model_id):

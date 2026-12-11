@@ -185,7 +185,7 @@ class TestAccessGroups(McpHttpCase):
         unreadable = next((m for m in self.env['ir.model'].search([('transient', '=', False)]).mapped('model')
                            if not m.startswith(('ir.', 'mcp.', 'base.', 'bus.', 'res.users.'))
                            and m in env.registry and not env.registry[m]._abstract
-                           and not env[m].check_access_rights('read', raise_exception=False)), None)
+                           and not env[m].has_access('read')), None)
         if not unreadable:
             self.skipTest('every model is readable here')
         self.make_group('Too much', 'all', ['res.partner', unreadable], users=self.user)

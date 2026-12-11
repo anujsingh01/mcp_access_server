@@ -78,20 +78,20 @@ def _call_go4(env, url, payload, endpoint):
                                  headers={'Content-Type': 'application/json'})
     except requests.exceptions.Timeout:
         _logger.warning('Go4WhatsUp %s: request timed out', endpoint)
-        raise Go4ApiError(_('The OTP service is taking too long to respond. Please try again in a moment.'))
+        raise Go4ApiError(env._('The OTP service is taking too long to respond. Please try again in a moment.'))
     except requests.exceptions.RequestException as exc:
         _logger.warning('Go4WhatsUp %s: connection error (%s)', endpoint, type(exc).__name__)
-        raise Go4ApiError(_('We could not reach the OTP service. Please try again in a moment.'))
+        raise Go4ApiError(env._('We could not reach the OTP service. Please try again in a moment.'))
     if response.status_code != 200:
         _logger.warning('Go4WhatsUp %s: HTTP %s', endpoint, response.status_code)
-        raise Go4ApiError(_('The OTP service is temporarily unavailable. Please try again later.'))
+        raise Go4ApiError(env._('The OTP service is temporarily unavailable. Please try again later.'))
     try:
         result = response.json()
     except ValueError:
         result = None
     if not isinstance(result, dict):
         _logger.warning('Go4WhatsUp %s: unexpected response', endpoint)
-        raise Go4ApiError(_('The OTP service sent an unexpected response. Please try again later.'))
+        raise Go4ApiError(env._('The OTP service sent an unexpected response. Please try again later.'))
     _logger.info('Go4WhatsUp %s: ErrorCode=%s', endpoint, result.get('ErrorCode'))
     return result
 
@@ -112,10 +112,10 @@ def _clean_phone(env, raw, country):
     """Return (national number digits, error) for ``country``."""
     raw = (raw or '').strip()
     if not raw:
-        return '', _('Please enter your mobile number.')
+        return '', env._('Please enter your mobile number.')
     code = str(country.phone_code)
     number = _PHONE_FORMATTING_RE.sub('', raw)
-    wrong_prefix = _('This number does not match the selected country (+%s).', code)
+    wrong_prefix = env._('This number does not match the selected country (+%s).', code)
     if number.startswith('+'):
         number = number[1:]
         if not number.startswith(code):
@@ -126,9 +126,9 @@ def _clean_phone(env, raw, country):
             return raw, wrong_prefix
         number = number[2 + len(code):]
     if not _DIGITS_RE.match(number):
-        return raw, _('The mobile number can only contain digits.')
+        return raw, env._('The mobile number can only contain digits.')
     number = number.lstrip('0')
-    invalid = _('Please enter a valid mobile number for %(country)s (+%(code)s).',
+    invalid = env._('Please enter a valid mobile number for %(country)s (+%(code)s).',
                     country=country.name, code=code)
     if phonenumbers is not None:
         try:

@@ -1103,7 +1103,7 @@ class TestGroupsAndSecurity(TransactionCase):
                 allowed = set(''.join(grants.get(r, '') for r in ROLE_IMPLIES[role]))
                 for letter, operation in OPERATIONS.items():
                     with self.subTest(model=model, role=role, operation=operation):
-                        self.assertEqual(self.env[model].with_user(user).check_access_rights(operation, raise_exception=False), letter in allowed)
+                        self.assertEqual(self.env[model].with_user(user).has_access(operation), letter in allowed)
 
     def test_every_mcp_model_is_covered(self):
         # Models of this module only (the departments add-on has its own access file).

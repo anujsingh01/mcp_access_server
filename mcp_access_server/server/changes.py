@@ -9,7 +9,7 @@ from odoo import fields as odoo_fields
 from odoo.exceptions import AccessError
 from odoo.osv import expression
 
-from .tools import MAX_RECORD_ID, ToolError, clean_record, field_accessible
+from .tools import MAX_RECORD_ID, ToolError, clean_record
 
 MAX_FIELDS = 50
 MAX_TEXT = 10_000
@@ -30,7 +30,7 @@ def check_operation(ctx, model_name, operation):
                             'note': 'posting notes'}[operation], model_name))
     # Odoo's own access rights apply on top: refuse early what Odoo would refuse.
     odoo_operation = {'create': 'create', 'update': 'write'}.get(operation)
-    if odoo_operation and not Model.check_access_rights(odoo_operation, raise_exception=False):
+    if odoo_operation and not Model.has_access(odoo_operation):
         raise ToolError('Your Odoo access rights do not allow %s on %s.'
                         % ('creating records' if operation == 'create' else 'changing records', model_name))
     return Model
@@ -40,8 +40,7 @@ def check_record_access(record, operation):
     """Record rules for an existing record: write for updates (Odoo's own check)."""
     if operation == 'update':
         try:
-            record.check_access_rights('write')
-            record.check_access_rule('write')
+            record.check_access('write')
         except AccessError:
             raise ToolError('Your Odoo access rights do not allow changing %s/%s.'
                             % (record._name, record.id)) from None
@@ -60,7 +59,7 @@ def validate_values(ctx, Model, values, operation, depth=0):
             raise ToolError('Field %r cannot be changed through MCP.' % name)
         if field.readonly or not field.store and not field.inverse:
             raise ToolError('Field %r is read-only.' % name)
-        if not field_accessible(Model, field):
+        if not field.is_accessible(Model.env):   # Odoo 19: Model._has_field_access(field, 'write')
             raise ToolError('Field %r cannot be changed.' % name)
         result[name] = _convert(ctx, Model, field, value, depth)
     return result

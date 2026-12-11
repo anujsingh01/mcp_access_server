@@ -4,7 +4,7 @@
         <field name="name">mcp.oauth.app.list</field>
         <field name="model">mcp.oauth.app</field>
         <field name="arch" type="xml">
-            <tree>
+            <list>
                 <field name="name"/>
                 <field name="match_type"/>
                 <field name="match_value"/>
@@ -16,7 +16,7 @@
                 <button name="action_approve" type="object" string="Approve" icon="fa-check" invisible="state == 'approved'"/>
                 <button name="action_block" type="object" string="Block" icon="fa-ban" invisible="state == 'blocked'"
                         confirm="Block this AI app? All its sign-ins end at once."/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -51,17 +51,17 @@
                                 These Odoo users tried to connect with this AI app. Approve it to let them sign in.
                             </div>
                             <field name="access_request_ids" readonly="1">
-                                <tree>
+                                <list>
                                     <field name="user_id"/>
                                     <field name="first_request"/>
                                     <field name="last_request"/>
                                     <field name="attempts"/>
-                                </tree>
+                                </list>
                             </field>
                         </page>
                         <page string="Sign-ins" name="sign_ins">
                             <field name="token_ids" readonly="1" domain="[('rotated', '=', False)]">
-                                <tree>
+                                <list>
                                     <field name="user_id"/>
                                     <field name="create_date" string="Signed in"/>
                                     <field name="last_used"/>
@@ -69,17 +69,17 @@
                                     <field name="active_sign_in"/>
                                     <button name="action_revoke" type="object" string="Disconnect" icon="fa-sign-out"
                                             invisible="not active_sign_in"/>
-                                </tree>
+                                </list>
                             </field>
                         </page>
                         <page string="Registrations" name="registrations">
                             <field name="client_ids" readonly="1">
-                                <tree>
+                                <list>
                                     <field name="client_id"/>
                                     <field name="name"/>
                                     <field name="registration"/>
                                     <field name="create_date"/>
-                                </tree>
+                                </list>
                             </field>
                         </page>
                     </notebook>
@@ -91,7 +91,7 @@
     <record id="action_mcp_oauth_app" model="ir.actions.act_window">
         <field name="name">AI Apps</field>
         <field name="res_model">mcp.oauth.app</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No AI app has tried to sign in yet</p>
             <p>When Claude, ChatGPT or another AI app first signs in with Odoo, it appears here as
@@ -103,7 +103,7 @@
         <field name="name">mcp.oauth.token.list</field>
         <field name="model">mcp.oauth.token</field>
         <field name="arch" type="xml">
-            <tree create="0" edit="0" delete="0" decoration-muted="not active_sign_in">
+            <list create="0" edit="0" delete="0" decoration-muted="not active_sign_in">
                 <field name="user_id"/>
                 <field name="app_id"/>
                 <field name="create_date" string="Signed in"/>
@@ -112,14 +112,14 @@
                 <field name="active_sign_in"/>
                 <button name="action_revoke" type="object" string="Disconnect" icon="fa-sign-out"
                         invisible="not active_sign_in"/>
-            </tree>
+            </list>
         </field>
     </record>
 
     <record id="action_mcp_oauth_token" model="ir.actions.act_window">
         <field name="name">Sign-ins</field>
         <field name="res_model">mcp.oauth.token</field>
-        <field name="view_mode">tree</field>
+        <field name="view_mode">list</field>
         <field name="domain">[('rotated', '=', False)]</field>
     </record>
 </odoo>

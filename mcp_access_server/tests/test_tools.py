@@ -33,7 +33,7 @@ class TestTools(McpHttpCase):
             if not ctx.model_allowed(model_name):
                 continue
             for name, field in Model._fields.items():
-                if field.groups and field.type not in ('binary',) and not Model.user_has_groups(field.groups):
+                if field.groups and field.type not in ('binary',) and not field.is_accessible(Model.env):
                     return model_name, name
         self.skipTest('no restricted field found in this database')
 
@@ -45,12 +45,12 @@ class TestTools(McpHttpCase):
         self.assertFalse({n for n in names if n.startswith(('ir.', 'mcp.', 'res.users.'))})
         env = self.env(user=self.mcp_user)
         for name in names:
-            self.assertTrue(env[name].check_access_rights('read', raise_exception=False), name)
+            self.assertTrue(env[name].has_access('read'), name)
         # A model the user cannot read in Odoo is never listed.
         hidden = next((m for m in self.env['ir.model'].search([('transient', '=', False)]).mapped('model')
                        if not m.startswith(('ir.', 'mcp.', 'base.', 'bus.'))
                        and m in env.registry and not env.registry[m]._abstract
-                       and not env[m].check_access_rights('read', raise_exception=False)), None)
+                       and not env[m].has_access('read')), None)
         if hidden:
             self.assertNotIn(hidden, names)
             result = self._tool('search_records', model=hidden)

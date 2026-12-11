@@ -17,10 +17,10 @@
                         group should not use.
                     </p>
                     <field name="model_ids" options="{'no_create': True}">
-                        <tree>
+                        <list>
                             <field name="name" string="Model"/>
                             <field name="model" string="Technical name"/>
-                        </tree>
+                        </list>
                     </field>
                     <p class="text-muted" invisible="not already_count">
                         <field name="already_count" class="oe_inline"/> model(s) of this app are already in the group.

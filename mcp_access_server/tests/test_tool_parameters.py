@@ -634,8 +634,7 @@ class TestToolParameters(McpHttpCase):
             ([['country_id', 'ilike', 'Belg']], (0, 2, 4)),
             ([['country_id', 'not ilike', 'Belg']], (1, 3, 5)),
             ([['is_company', '=', False]], (0, 1, 2, 3, 4, 5)),
-            # Odoo 17 does not match NULL floats with '>= 0' (Odoo 18 treats NULL as 0)
-            ([['partner_latitude', '>=', 0.0]], ()),
+            ([['partner_latitude', '>=', 0.0]], (0, 1, 2, 3, 4, 5)),
             ([['create_date', '<', '2026-02-01']], (0, 1, 2)),
             ([['create_date', '>=', '2026-02-01 00:00:00']], (3, 4, 5)),
             # Dotted paths through relations
