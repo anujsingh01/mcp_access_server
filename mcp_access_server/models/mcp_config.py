@@ -28,7 +28,7 @@ class McpConfig(models.AbstractModel):
         icp = self.env['ir.config_parameter'].sudo()
         values = {}
         for key, (kind, default) in SETTINGS.items():
-            raw = icp.get_param(PARAM_PREFIX + key)
+            raw = icp.get_str(PARAM_PREFIX + key)
             if raw in (None, False, ''):
                 values[key] = default
             elif kind is str:
@@ -45,4 +45,4 @@ class McpConfig(models.AbstractModel):
     @api.model
     def set_setting(self, key, value):
         assert key in SETTINGS
-        self.env['ir.config_parameter'].sudo().set_param(PARAM_PREFIX + key, str(value))
+        self.env['ir.config_parameter'].sudo().set_str(PARAM_PREFIX + key, str(value))

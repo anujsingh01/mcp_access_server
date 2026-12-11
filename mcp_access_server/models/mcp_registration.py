@@ -166,7 +166,7 @@ class McpRegistration(models.TransientModel):
     # ---- registration state -----------------------------------------------------------------------
     @api.model
     def _is_registered(self):
-        return self.env['ir.config_parameter'].sudo().get_param(REGISTERED_PARAM) == 'True'
+        return self.env['ir.config_parameter'].sudo().get_bool(REGISTERED_PARAM)
 
     @api.model
     def _gate_skipped(self):
@@ -188,7 +188,7 @@ class McpRegistration(models.TransientModel):
 
     @api.model
     def _module_name(self):
-        return self.env['ir.config_parameter'].sudo().get_param(MODULE_NAME_PARAM) or GO4_MODULE_NAME
+        return self.env['ir.config_parameter'].sudo().get_str(MODULE_NAME_PARAM) or GO4_MODULE_NAME
 
     @api.model
     def _action_register(self):
@@ -323,11 +323,11 @@ class McpRegistration(models.TransientModel):
             return self._reopen(attempts=attempts, otp=False, info_message=False, error_message=error)
 
         icp = self.env['ir.config_parameter'].sudo()
-        icp.set_param(REGISTERED_PARAM, 'True')
-        icp.set_param(REGISTERED_NAME_PARAM, self.sent_name)
-        icp.set_param(REGISTERED_EMAIL_PARAM, self.sent_email)
-        icp.set_param(REGISTERED_MOBILE_PARAM, '%s %s' % (self.sent_country_code, self.sent_mobile))
-        icp.set_param(REGISTERED_AT_PARAM, fields.Datetime.to_string(fields.Datetime.now()))
+        icp.set_bool(REGISTERED_PARAM, True)
+        icp.set_str(REGISTERED_NAME_PARAM, self.sent_name)
+        icp.set_str(REGISTERED_EMAIL_PARAM, self.sent_email)
+        icp.set_str(REGISTERED_MOBILE_PARAM, '%s %s' % (self.sent_country_code, self.sent_mobile))
+        icp.set_str(REGISTERED_AT_PARAM, fields.Datetime.to_string(fields.Datetime.now()))
         _logger.info('MCP Server activated via Go4WhatsUp OTP (uid %s)', self.env.uid)
         return self._action_after_registration()
 

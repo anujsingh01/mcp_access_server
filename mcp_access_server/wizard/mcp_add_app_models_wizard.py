@@ -64,10 +64,8 @@ class McpAddAppModels(models.TransientModel):
     def _usable_models(self):
         """Stored business models the AI may ever use. sudo: MCP administrators need
         not have Odoo's Access Rights to list models."""
-        # Odoo 18 has no ir.model.abstract field: abstract models are filtered below.
-        candidates = self.env['ir.model'].sudo().search([('transient', '=', False)])
+        candidates = self.env['ir.model'].sudo().search([('transient', '=', False), ('abstract', '=', False)])
         return candidates.filtered(lambda m: m.model in self.env
-                                   and not self.env[m.model]._abstract
                                    and m.model not in EXCLUDED_MODELS
                                    and not m.model.startswith(EXCLUDED_MODEL_PREFIXES)
                                    and not m.model.endswith(('.report', '.mixin')))

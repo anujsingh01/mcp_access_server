@@ -1,6 +1,6 @@
 {
     'name': 'Odoo MCP Server – AI Agent Connector',
-    'version': '18.0.1.0.0',
+    'version': '20.0.1.0.0',
     'category': 'Productivity',
     'summary': 'Connect your Odoo ERP with AI agents through Model Context Protocol (MCP).',
     'description': """
@@ -26,7 +26,7 @@ then the MCP server refuses every request.
      'live_test_url': 'https://pos.onlineemenu.com/web/login?db=pos_emenu2&du=test8',
     'data': [
         'security/mcp_security.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/mcp_data.xml',
         'data/mcp_tool_data.xml',
         'views/mcp_access_group_views.xml',

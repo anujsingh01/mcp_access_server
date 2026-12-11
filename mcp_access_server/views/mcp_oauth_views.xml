@@ -13,8 +13,8 @@
                 <field name="last_sign_in"/>
                 <field name="state" widget="badge" decoration-warning="state == 'pending'"
                        decoration-success="state == 'approved'" decoration-danger="state == 'blocked'"/>
-                <button name="action_approve" type="object" string="Approve" icon="fa-check" invisible="state == 'approved'"/>
-                <button name="action_block" type="object" string="Block" icon="fa-ban" invisible="state == 'blocked'"
+                <button name="action_approve" type="object" string="Approve" icon="check" invisible="state == 'approved'"/>
+                <button name="action_block" type="object" string="Block" icon="block" invisible="state == 'blocked'"
                         confirm="Block this AI app? All its sign-ins end at once."/>
             </list>
         </field>
@@ -67,7 +67,7 @@
                                     <field name="last_used"/>
                                     <field name="refresh_expires" string="Expires"/>
                                     <field name="active_sign_in"/>
-                                    <button name="action_revoke" type="object" string="Disconnect" icon="fa-sign-out"
+                                    <button name="action_revoke" type="object" string="Disconnect" icon="logout"
                                             invisible="not active_sign_in"/>
                                 </list>
                             </field>
@@ -110,7 +110,7 @@
                 <field name="last_used"/>
                 <field name="refresh_expires" string="Expires"/>
                 <field name="active_sign_in"/>
-                <button name="action_revoke" type="object" string="Disconnect" icon="fa-sign-out"
+                <button name="action_revoke" type="object" string="Disconnect" icon="logout"
                         invisible="not active_sign_in"/>
             </list>
         </field>

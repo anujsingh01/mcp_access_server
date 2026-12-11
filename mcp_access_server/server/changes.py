@@ -7,9 +7,9 @@ requires that; it is then checked again and applied as the user.
 """
 from odoo import fields as odoo_fields
 from odoo.exceptions import AccessError
-from odoo.osv import expression
+from odoo.fields import Domain
 
-from .tools import MAX_RECORD_ID, ToolError, clean_record
+from .tools import ToolError, clean_record
 
 MAX_FIELDS = 50
 MAX_TEXT = 10_000
@@ -59,7 +59,7 @@ def validate_values(ctx, Model, values, operation, depth=0):
             raise ToolError('Field %r cannot be changed through MCP.' % name)
         if field.readonly or not field.store and not field.inverse:
             raise ToolError('Field %r is read-only.' % name)
-        if not field.is_accessible(Model.env):   # Odoo 19: Model._has_field_access(field, 'write')
+        if not Model._has_field_access(field, 'write'):
             raise ToolError('Field %r cannot be changed.' % name)
         result[name] = _convert(ctx, Model, field, value, depth)
     return result
@@ -138,8 +138,7 @@ def _check_visible(ctx, model_name, ids, field_name):
     if not ids:
         return
     Comodel = ctx.env[model_name]
-    found = Comodel.search(expression.AND([[('id', 'in', [i for i in ids if i <= MAX_RECORD_ID])],
-                                           ctx.scope(Comodel)]))
+    found = Comodel.search(Domain.AND([[('id', 'in', ids)], ctx.scope(Comodel)]))
     if set(found.ids) != set(ids):
         raise ToolError('Field %r: record(s) %s do not exist or you have no access to them.'
                         % (field_name, sorted(set(ids) - set(found.ids))))
@@ -148,8 +147,7 @@ def _check_visible(ctx, model_name, ids, field_name):
 def find_record(ctx, Model, record_id):
     if not isinstance(record_id, int) or isinstance(record_id, bool) or record_id < 1:
         raise ToolError('id must be a positive integer.')
-    record = Model.search(expression.AND([[('id', '=', record_id)], ctx.scope(Model)]), limit=1) \
-        if record_id <= MAX_RECORD_ID else Model.browse()
+    record = Model.search(Domain.AND([[('id', '=', record_id)], ctx.scope(Model)]), limit=1)
     if not record:
         raise ToolError('Record %s/%s does not exist or you have no access to it.' % (Model._name, record_id))
     return record

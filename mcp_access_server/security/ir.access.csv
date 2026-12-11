@@ -1,0 +1,17 @@
+id,name,model_id,group_id/id,operation,domain
+access_mcp_oauth_app_admin,mcp.oauth.app admin,mcp.oauth.app,mcp_access_server.group_mcp_admin,crud,
+access_mcp_oauth_client_admin,mcp.oauth.client admin,mcp.oauth.client,mcp_access_server.group_mcp_admin,rd,
+access_mcp_oauth_code_admin,mcp.oauth.code admin,mcp.oauth.code,mcp_access_server.group_mcp_admin,r,
+access_mcp_oauth_token_user,MCP sign-in: own sign-ins,mcp.oauth.token,mcp_access_server.group_mcp_user,r,"[('user_id', '=', user.id)]"
+access_mcp_oauth_token_admin,MCP sign-in: administrators see all,mcp.oauth.token,mcp_access_server.group_mcp_admin,r,
+access_mcp_request_log_admin,mcp.request.log admin,mcp.request.log,mcp_access_server.group_mcp_admin,r,
+access_mcp_rate_counter_admin,mcp.rate.counter admin,mcp.rate.counter,mcp_access_server.group_mcp_admin,r,
+access_mcp_tool_admin,mcp.tool admin,mcp.tool,mcp_access_server.group_mcp_admin,r,
+access_mcp_model_config_admin,mcp.model.config admin,mcp.model.config,mcp_access_server.group_mcp_admin,crud,
+access_mcp_access_group_admin,mcp.access.group admin,mcp.access.group,mcp_access_server.group_mcp_admin,crud,
+access_mcp_access_group_model_admin,mcp.access.group.model admin,mcp.access.group.model,mcp_access_server.group_mcp_admin,crud,
+access_mcp_pending_change_user,MCP pending change: own or to approve,mcp.pending.change,base.group_user,r,"['|', ('user_id', '=', user.id), ('approver_ids', 'in', user.id)]"
+access_mcp_pending_change_admin,MCP pending change: administrators see all,mcp.pending.change,mcp_access_server.group_mcp_admin,r,
+access_mcp_add_app_models_admin,mcp.add.app.models admin,mcp.add.app.models,mcp_access_server.group_mcp_admin,cru,
+access_mcp_oauth_app_request_admin,mcp.oauth.app.request admin,mcp.oauth.app.request,mcp_access_server.group_mcp_admin,r,
+access_mcp_registration_admin,mcp.registration admin,mcp.registration,mcp_access_server.group_mcp_admin,cru,

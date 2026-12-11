@@ -48,7 +48,7 @@ class SettingsCase(McpHttpCase):
             [('key', 'in', [PARAM_PREFIX + k for k in keys])]).unlink()
 
     def param(self, key):
-        return self.env['ir.config_parameter'].sudo().get_param(PARAM_PREFIX + key)
+        return self.env['ir.config_parameter'].sudo().get_str(PARAM_PREFIX + key, None)
 
     def log_count(self):
         return self.env['mcp.request.log'].sudo().search_count([])
@@ -99,17 +99,17 @@ class TestSettingsAndAdmin(SettingsCase):
         self.assertEqual(self.env['mcp.config'].get_settings(), DEFAULTS)
         # Empty value also means "use the default".
         for key in SETTINGS:
-            self.env['ir.config_parameter'].sudo().set_param(PARAM_PREFIX + key, '')
+            self.env['ir.config_parameter'].sudo().set_str(PARAM_PREFIX + key, '')
         self.assertEqual(self.env['mcp.config'].get_settings(), DEFAULTS)
 
     def test_settings_are_parsed(self):
         config_model = self.env['mcp.config']
         for raw, expected in (('True', True), ('true', True), ('1', True),
                               ('False', False), ('0', False), ('yes', False)):
-            self.env['ir.config_parameter'].sudo().set_param(PARAM_PREFIX + 'oauth_enabled', raw)
+            self.env['ir.config_parameter'].sudo().set_str(PARAM_PREFIX + 'oauth_enabled', raw)
             self.assertIs(config_model.get_settings()['oauth_enabled'], expected, raw)
         for raw, expected in (('7', 7), ('-5', 0), ('abc', 100), ('0', 0)):
-            self.env['ir.config_parameter'].sudo().set_param(PARAM_PREFIX + 'max_records', raw)
+            self.env['ir.config_parameter'].sudo().set_str(PARAM_PREFIX + 'max_records', raw)
             self.assertEqual(config_model.get_settings()['max_records'], expected, raw)
 
     def test_set_setting_writes_parameter_and_rejects_unknown_keys(self):
@@ -162,13 +162,13 @@ class TestSettingsAndAdmin(SettingsCase):
     def test_server_url(self):
         icp = self.env['ir.config_parameter'].sudo()
         for base in ('https://odoo.example.com', 'https://odoo.example.com/'):
-            icp.set_param('web.base.url', base)
+            icp.set_str('web.base.url', base)
             settings = self.env['res.config.settings'].create({})
             self.assertEqual(settings.mcp_server_url, 'https://odoo.example.com/mcp-access')
 
     def test_settings_form_as_administrator(self):
         admin = self.env.ref('base.user_admin')
-        self.env['ir.config_parameter'].sudo().set_param('web.base.url', 'https://odoo.example.com')
+        self.env['ir.config_parameter'].sudo().set_str('web.base.url', 'https://odoo.example.com')
         form = Form(self.env['res.config.settings'].with_user(admin))
         self.assertEqual(form.mcp_server_url, 'https://odoo.example.com/mcp-access')
         form.mcp_enabled = True
@@ -529,8 +529,7 @@ class TestSettingsAndAdminLog(SettingsCase):
             with self.assertRaises(AccessError, msg=user.login):
                 Log.with_user(user).search([])
         for mode in ('write', 'create', 'unlink'):
-            self.assertFalse(self.env['ir.model.access'].with_user(self.mcp_admin).check(
-                'mcp.request.log', mode, raise_exception=False), mode)
+            self.assertFalse(self.env['mcp.request.log'].with_user(self.mcp_admin).has_access(mode), mode)
 
 
 # ======================================================================
@@ -776,7 +775,7 @@ class TestSettingsAndAdminSecurity(SettingsCase):
         user_group = self.env.ref('mcp_access_server.group_mcp_user')
         self.assertIn(user_group, admin_group.implied_ids)
         self.assertIn(self.env.ref('base.group_user'), user_group.implied_ids)
-        self.assertIn(self.env.ref('base.user_admin'), admin_group.users)
+        self.assertIn(self.env.ref('base.user_admin'), admin_group.user_ids)
         self.assertTrue(self.mcp_admin.has_group('mcp_access_server.group_mcp_user'))
 
     def test_menus_per_group(self):
@@ -787,10 +786,9 @@ class TestSettingsAndAdminSecurity(SettingsCase):
         self.assertEqual(self.visible_menus(self.env.ref('base.user_admin')), set(MENUS))
 
     def test_model_access_per_group(self):
-        Access = self.env['ir.model.access']
         for model, expected in ACL.items():
             for user, rights in zip((self.mcp_admin, self.mcp_user, self.plain_user), expected):
-                got = ''.join('1' if Access.with_user(user).check(model, mode, raise_exception=False) else '0'
+                got = ''.join('1' if self.env[model].with_user(user).has_access(mode) else '0'
                               for mode in MODES)
                 self.assertEqual(got, rights, '%s for %s' % (model, user.login))
 

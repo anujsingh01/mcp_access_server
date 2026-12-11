@@ -19,7 +19,7 @@ class ResConfigSettings(models.TransientModel):
 
     @api.depends('mcp_enabled')
     def _compute_mcp_server_url(self):
-        base = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
+        base = self.env['ir.config_parameter'].sudo().get_str('web.base.url')
         for record in self:
             record.mcp_server_url = base.rstrip('/') + '/mcp-access'
             # Behind a proxy or tunnel without proxy_mode, Odoo announces

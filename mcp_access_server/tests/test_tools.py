@@ -33,7 +33,7 @@ class TestTools(McpHttpCase):
             if not ctx.model_allowed(model_name):
                 continue
             for name, field in Model._fields.items():
-                if field.groups and field.type not in ('binary',) and not field.is_accessible(Model.env):
+                if field.groups and field.type not in ('binary',) and not Model._has_field_access(field, 'read'):
                     return model_name, name
         self.skipTest('no restricted field found in this database')
 

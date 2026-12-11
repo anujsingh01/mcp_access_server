@@ -285,7 +285,7 @@ class TestChanges(McpHttpCase):
     def test_odoo_rights_removed_fails(self):
         change = self._change(self._tool(self.writer, 'update_record', model='res.partner', id=self.mine.id,
                                          values={'phone': '321'}))
-        self.writer.groups_id = [(3, self.env.ref('base.group_partner_manager').id)]
+        self.writer.group_ids = [(3, self.env.ref('base.group_partner_manager').id)]
         change.with_user(self.writer).action_confirm()
         self.assertEqual((change.state, self.mine.phone), ('failed', '111'))
 

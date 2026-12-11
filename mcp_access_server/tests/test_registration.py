@@ -22,7 +22,7 @@ class TestRegistration(McpHttpCase):
 
     def setUp(self):
         super().setUp()
-        self.env['ir.config_parameter'].sudo().set_param(reg.REGISTERED_PARAM, False)
+        self.env['ir.config_parameter'].sudo().set_bool(reg.REGISTERED_PARAM, False)
         self.Reg = self.env['mcp.registration'].with_context(mcp_check_registration=True)
         self.uae = self.env.ref('base.ae')
 
@@ -71,7 +71,7 @@ class TestRegistration(McpHttpCase):
         self.Reg._ensure_registered()  # no longer raises
 
     def test_module_name_override(self):
-        self.env['ir.config_parameter'].sudo().set_param(reg.MODULE_NAME_PARAM, 'OTHER')
+        self.env['ir.config_parameter'].sudo().set_str(reg.MODULE_NAME_PARAM, 'OTHER')
         with patch(REQUESTS_POST, return_value=FakeResponse({'ErrorCode': 200})) as post:
             self._wizard().action_send_otp()
         self.assertEqual(post.call_args.kwargs['json']['moduleName'], 'OTHER')

@@ -148,7 +148,7 @@ class McpPendingChange(models.Model):
         return bool(self.expires_at and self.expires_at < fields.Datetime.now())
 
     def _link(self):
-        base = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
+        base = self.env['ir.config_parameter'].sudo().get_str('web.base.url').rstrip('/')
         return '%s/odoo/action-mcp_access_server.action_mcp_pending_change/%s' % (base, self.id)
 
     # ------------------------------------------------------------------

@@ -268,10 +268,10 @@ class TestOAuth(McpHttpCase):
         from odoo.tools import config
         url = '/.well-known/oauth-protected-resource/mcp-access'
         headers = {'X-Forwarded-Proto': 'https'}
-        with patch.dict(config.options, {'proxy_mode': False}):
+        with patch.dict(config._runtime_options, {'proxy_mode': False}):
             data = self.url_open(url, headers=headers).json()
         self.assertTrue(data['resource'].startswith('http://'), 'header ignored without proxy_mode')
-        with patch.dict(config.options, {'proxy_mode': True}):
+        with patch.dict(config._runtime_options, {'proxy_mode': True}):
             data = self.url_open(url, headers=headers).json()
             self.assertTrue(data['resource'].startswith('https://'), data)
             self.assertTrue(all(u.startswith('https://') for u in data['authorization_servers']))
