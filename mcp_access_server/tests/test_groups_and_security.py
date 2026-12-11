@@ -11,7 +11,7 @@ from psycopg2 import IntegrityError
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.fields import Domain
+from odoo.osv import expression
 from odoo.tests import Form, TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
@@ -130,7 +130,7 @@ class TestGroupsAndSecurity(TransactionCase):
         return self.env['mcp.request.log'].sudo().search([], limit=1, order='id desc')
 
     def _has_menu_group(self, user):
-        return self.mcp_user_group in user.group_ids
+        return self.mcp_user_group in user.groups_id
 
     def _line(self, group, model):
         return group.model_line_ids.filtered(lambda l: l.model == model)
@@ -337,16 +337,16 @@ class TestGroupsAndSecurity(TransactionCase):
     def test_scope_domains(self):
         own = self.make_group('GS Own', 'own', ['res.partner', 'res.country'])
         everything = self.make_group('GS All', 'all', ['res.partner'])
-        self.assertEqual(own._scope_domain('res.partner', self.other), Domain([('user_id', '=', self.other.id)]))
-        self.assertEqual(own._scope_domain('res.country', self.other), Domain.TRUE)
-        self.assertEqual(everything._scope_domain('res.partner', self.other), Domain.TRUE)
+        self.assertEqual(own._scope_domain('res.partner', self.other), [('user_id', '=', self.other.id)])
+        self.assertEqual(own._scope_domain('res.country', self.other), expression.TRUE_DOMAIN)
+        self.assertEqual(everything._scope_domain('res.partner', self.other), expression.TRUE_DOMAIN)
         # The owner field comes from Model Settings.
         config = self.env['mcp.model.config'].search([('model', '=', 'res.partner')])
         config.owner_path = 'parent_id.user_id'
         self.assertEqual(own._scope_domain('res.partner', self.other),
-                         Domain([('parent_id.user_id', '=', self.other.id)]))
+                         [('parent_id.user_id', '=', self.other.id)])
         config.owner_path = False
-        self.assertEqual(own._scope_domain('res.partner', self.other), Domain.TRUE)
+        self.assertEqual(own._scope_domain('res.partner', self.other), expression.TRUE_DOMAIN)
 
     def test_company_limit(self):
         company_b = self.env['res.company'].create({'name': 'GS Company B'})
@@ -360,10 +360,10 @@ class TestGroupsAndSecurity(TransactionCase):
         user.company_ids = [(4, company_b.id)]
         self.assertEqual(self.Groups._applicable_groups(user), group)
         self.assertEqual(group._record_domain('res.partner', user),
-                         Domain([('company_id', 'in', [company_b.id, False])]))
-        self.assertEqual(group._record_domain('res.country', user), Domain.TRUE)   # no company field
+                         [('company_id', 'in', [company_b.id, False])])
+        self.assertEqual(group._record_domain('res.country', user), expression.TRUE_DOMAIN)   # no company field
         group.company_id = False
-        self.assertEqual(group._record_domain('res.partner', user), Domain.TRUE)
+        self.assertEqual(group._record_domain('res.partner', user), expression.TRUE_DOMAIN)
 
     def test_allowed_ai_apps(self):
         App = self.env['mcp.oauth.app']
@@ -662,7 +662,7 @@ class TestGroupsAndSecurity(TransactionCase):
 
     def test_example_groups_server_action_admins_only(self):
         action = self.env.ref('mcp_access_server.action_mcp_create_example_groups')
-        self.assertEqual(action.group_ids, self.mcp_admin_group)
+        self.assertEqual(action.groups_id, self.mcp_admin_group)
         self.assertEqual(action.binding_model_id.model, 'mcp.access.group')
 
     def test_example_groups_never_widen_admin_choices(self):
@@ -1103,7 +1103,7 @@ class TestGroupsAndSecurity(TransactionCase):
                 allowed = set(''.join(grants.get(r, '') for r in ROLE_IMPLIES[role]))
                 for letter, operation in OPERATIONS.items():
                     with self.subTest(model=model, role=role, operation=operation):
-                        self.assertEqual(self.env[model].with_user(user).has_access(operation), letter in allowed)
+                        self.assertEqual(self.env[model].with_user(user).check_access_rights(operation, raise_exception=False), letter in allowed)
 
     def test_every_mcp_model_is_covered(self):
         # Models of this module only (the departments add-on has its own access file).
@@ -1139,7 +1139,7 @@ class TestGroupsAndSecurity(TransactionCase):
     def test_security_groups(self):
         self.assertIn(self.env.ref('base.group_user'), self.mcp_user_group.implied_ids)
         self.assertIn(self.mcp_user_group, self.mcp_admin_group.implied_ids)
-        self.assertIn(self.env.ref('base.user_admin'), self.mcp_admin_group.user_ids)
+        self.assertIn(self.env.ref('base.user_admin'), self.mcp_admin_group.users)
         self.assertFalse(self.sysadmin.has_group('mcp_access_server.group_mcp_admin'))
 
     def test_menus_per_role(self):

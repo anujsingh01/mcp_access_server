@@ -4,7 +4,7 @@
         <field name="name">mcp.pending.change.list</field>
         <field name="model">mcp.pending.change</field>
         <field name="arch" type="xml">
-            <list create="0" delete="0" decoration-muted="state in ('rejected', 'expired')"
+            <tree create="0" delete="0" decoration-muted="state in ('rejected', 'expired')"
                   decoration-danger="state == 'failed'" decoration-success="state == 'applied'">
                 <field name="name"/>
                 <field name="create_date" string="Asked on"/>
@@ -16,7 +16,7 @@
                 <field name="expires_at" optional="show"/>
                 <field name="state" widget="badge" decoration-info="state in ('pending', 'to_approve')"
                        decoration-success="state == 'applied'" decoration-danger="state == 'failed'"/>
-            </list>
+            </tree>
         </field>
     </record>
 
@@ -60,6 +60,7 @@
                             <field name="approver_ids" widget="many2many_tags" invisible="not approval_required"/>
                             <field name="decided_by_id" invisible="not decided_by_id"/>
                             <field name="decided_date" invisible="not decided_date"/>
+                            <field name="res_id" invisible="1" string="Record ID (hidden)"/>
                             <field name="can_confirm" invisible="1"/>
                             <field name="can_approve" invisible="1"/>
                             <field name="can_reject" invisible="1"/>
@@ -73,7 +74,11 @@
                         <field name="applied_new_json"/>
                     </group>
                 </sheet>
-                <chatter/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>
@@ -105,7 +110,7 @@
     <record id="action_mcp_pending_change" model="ir.actions.act_window">
         <field name="name">Changes</field>
         <field name="res_model">mcp.pending.change</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">tree,form</field>
         <field name="context">{'search_default_open': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No changes from AI apps</p>
@@ -117,7 +122,7 @@
     <record id="action_mcp_my_pending_change" model="ir.actions.act_window">
         <field name="name">My Pending Changes</field>
         <field name="res_model">mcp.pending.change</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">tree,form</field>
         <field name="domain">[('user_id', '=', uid)]</field>
         <field name="context">{'search_default_open': 1}</field>
         <field name="help" type="html">
@@ -129,7 +134,7 @@
     <record id="action_mcp_pending_change_to_approve" model="ir.actions.act_window">
         <field name="name">To Approve</field>
         <field name="res_model">mcp.pending.change</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">tree,form</field>
         <field name="domain">[('approver_ids', 'in', uid)]</field>
         <field name="context">{'search_default_open': 1}</field>
         <field name="help" type="html">

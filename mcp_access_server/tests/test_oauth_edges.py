@@ -194,7 +194,7 @@ class TestOAuthEdges(McpHttpCase):
     def test_metadata_forwarded_proto_variants(self):
         prm_path = '/.well-known/oauth-protected-resource/mcp-access'
         as_path = '/.well-known/oauth-authorization-server/mcp-access'
-        with patch.dict(config._runtime_options, {'proxy_mode': True}):
+        with patch.dict(config.options, {'proxy_mode': True}):
             for header, scheme in (('https', 'https'), ('HTTPS', 'https'), ('https, http', 'https'),
                                    ('http', 'http'), (None, 'http')):
                 headers = {'X-Forwarded-Proto': header} if header else {}
@@ -210,7 +210,7 @@ class TestOAuthEdges(McpHttpCase):
         _v, challenge = pkce_pair()
         https_resource = 'https://' + self.resource[len('http://'):]
         headers = {'X-Forwarded-Proto': 'https'}
-        with patch.dict(config._runtime_options, {'proxy_mode': True}):
+        with patch.dict(config.options, {'proxy_mode': True}):
             # The client was told the https address, so it asks for that resource.
             response = self._post(self._params(client, challenge, resource=https_resource), headers=headers)
             self.assertEqual(response.status_code, 302, response.text[:300])

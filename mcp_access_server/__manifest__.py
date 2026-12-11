@@ -1,6 +1,6 @@
 {
     'name': 'Odoo MCP Server – AI Agent Connector',
-    'version': '19.0.1.0.0',
+    'version': '17.0.1.0.0',
     'category': 'Productivity',
     'summary': 'Connect your Odoo ERP with AI agents through Model Context Protocol (MCP).',
     'description': """

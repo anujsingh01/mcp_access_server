@@ -15,8 +15,8 @@ class McpRateCounter(models.Model):
     window_start = fields.Datetime(required=True)
     count = fields.Integer(required=True, default=0)
 
-    _bucket_window_unique = models.Constraint('UNIQUE (bucket_key, window_start)',
-                                              'One counter per key and minute.')
+    _sql_constraints = [('bucket_window_unique', 'UNIQUE (bucket_key, window_start)',
+                         'One counter per key and minute.')]
 
     @api.model
     def _hit(self, bucket_key):

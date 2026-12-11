@@ -13,7 +13,7 @@ Rules (summary section 5.5 and the approved decisions):
 * Everything here only narrows: the tools still run as the user, so Odoo
   access rights and record rules apply on top.
 """
-from odoo.fields import Domain
+from odoo.osv import expression
 
 
 class ModelRule:
@@ -28,8 +28,8 @@ class ModelRule:
 
     def domain(self):
         if not self.domains:
-            return Domain.FALSE
-        return Domain.OR(self.domains)
+            return expression.FALSE_DOMAIN
+        return expression.OR(self.domains)
 
 
 class Policy:
@@ -52,7 +52,7 @@ class Policy:
 
     def domain(self, model_name):
         rule = self.models.get(model_name)
-        return rule.domain() if rule else Domain.FALSE
+        return rule.domain() if rule else expression.FALSE_DOMAIN
 
     def allows(self, model_name, operation):
         rule = self.models.get(model_name)

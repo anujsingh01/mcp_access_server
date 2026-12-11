@@ -776,7 +776,7 @@ class TestSettingsAndAdminSecurity(SettingsCase):
         user_group = self.env.ref('mcp_access_server.group_mcp_user')
         self.assertIn(user_group, admin_group.implied_ids)
         self.assertIn(self.env.ref('base.group_user'), user_group.implied_ids)
-        self.assertIn(self.env.ref('base.user_admin'), admin_group.user_ids)
+        self.assertIn(self.env.ref('base.user_admin'), admin_group.users)
         self.assertTrue(self.mcp_admin.has_group('mcp_access_server.group_mcp_user'))
 
     def test_menus_per_group(self):

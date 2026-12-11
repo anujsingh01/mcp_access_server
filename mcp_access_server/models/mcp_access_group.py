@@ -2,7 +2,7 @@ import logging
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.fields import Domain
+from odoo.osv import expression
 
 from ..server.policy import ModelRule, Policy
 
@@ -73,7 +73,7 @@ class McpTool(models.Model):
     kind = fields.Selection([('read', 'Read'), ('change', 'Change')], required=True, default='read')
     sequence = fields.Integer(default=10)
 
-    _name_unique = models.Constraint('UNIQUE (name)', 'Tool names must be unique.')
+    _sql_constraints = [('name_unique', 'UNIQUE (name)', 'Tool names must be unique.')]
 
     @api.depends('title', 'name')
     def _compute_display_name(self):
@@ -96,7 +96,7 @@ class McpModelConfig(models.Model):
              'used by the "Own records" scope. Leave empty for shared data such as products: '
              'then "Own records" does not filter this model.')
 
-    _model_unique = models.Constraint('UNIQUE (model_id)', 'One setting per model.')
+    _sql_constraints = [('model_unique', 'UNIQUE (model_id)', 'One setting per model.')]
 
     @api.constrains('owner_path', 'model_id')
     def _check_owner_path(self):
@@ -224,15 +224,18 @@ class McpAccessGroup(models.Model):
         add, remove = self.env['res.users'], self.env['res.users']
         for user in users.sudo().filtered(lambda u: not u.share):
             has_group = bool(self._groups_of_user(user))
-            direct = group in user.group_ids
-            if has_group and not direct:
+            # Odoo 17 stores implied groups in groups_id too: a user who gets MCP / User
+            # through another group (MCP / Administrator) must keep it.
+            in_group = group in user.groups_id
+            implied = group in (user.groups_id - group).trans_implied_ids
+            if has_group and not in_group:
                 add |= user
-            elif not has_group and direct:
+            elif not has_group and in_group and not implied:
                 remove |= user
         if add:
-            group.sudo().write({'user_ids': [(4, uid) for uid in add.ids]})
+            group.sudo().write({'users': [(4, uid) for uid in add.ids]})
         if remove:
-            group.sudo().write({'user_ids': [(3, uid) for uid in remove.ids]})
+            group.sudo().write({'users': [(3, uid) for uid in remove.ids]})
 
     # ------------------------------------------------------------------
     # Effective access
@@ -272,25 +275,25 @@ class McpAccessGroup(models.Model):
         domain = self._scope_domain(model_name, user)
         Model = self.env[model_name]
         if self.company_id and 'company_id' in Model._fields and Model._fields['company_id'].store:
-            domain = Domain.AND([domain, [('company_id', 'in', [self.company_id.id, False])]])
+            domain = expression.AND([domain, [('company_id', 'in', [self.company_id.id, False])]])
         return domain
 
     def _scope_domain(self, model_name, user):
         self.ensure_one()
         if self.data_scope == 'all':
-            return Domain.TRUE
+            return expression.TRUE_DOMAIN
         if self.data_scope == 'own':
             config = self.env['mcp.model.config'].sudo().search([('model', '=', model_name)], limit=1)
             if config.owner_path:
-                return Domain([(config.owner_path, '=', user.id)])
-            return Domain.TRUE  # shared data (no owner)
-        return Domain.FALSE  # unknown scope: nothing
+                return [(config.owner_path, '=', user.id)]
+            return expression.TRUE_DOMAIN  # shared data (no owner)
+        return expression.FALSE_DOMAIN  # unknown scope: nothing
 
     def _approvers(self):
         self.ensure_one()
         if self.approver_ids:
             return self.approver_ids
-        return self.env.ref('mcp_access_server.group_mcp_admin').sudo().all_user_ids.filtered(
+        return self.env.ref('mcp_access_server.group_mcp_admin').sudo().users.filtered(
             lambda u: not u.share and u.id != 1)
 
     def action_add_app_models(self):
@@ -372,7 +375,7 @@ class McpAccessGroupModel(models.Model):
     owner_path = fields.Char(related='config_id.owner_path', string='Owner field')
     config_id = fields.Many2one('mcp.model.config', compute='_compute_config_id', search='_search_config_id')
 
-    _group_model_unique = models.Constraint('UNIQUE (group_id, model_id)', 'A model is listed once per group.')
+    _sql_constraints = [('group_model_unique', 'UNIQUE (group_id, model_id)', 'A model is listed once per group.')]
 
     @api.depends('model_id')
     def _compute_config_id(self):
@@ -385,9 +388,16 @@ class McpAccessGroupModel(models.Model):
         self.perm_read = True
 
     def _search_config_id(self, operator, value):
+        # Odoo 17 passes the operator as given ('=', '!=', 'in', 'not in'); Odoo 19
+        # normalised it to 'in' / 'not in' before calling this method.
+        if operator in ('=', '!='):
+            operator = 'in' if operator == '=' else 'not in'
+            value = [value]
         if operator not in ('in', 'not in'):
-            return NotImplemented
-        configs = self.env['mcp.model.config'].sudo().browse([v for v in value if v])
+            raise NotImplementedError(f'Operator {operator!r} is not supported on config_id.')
+        values = value if isinstance(value, (list, tuple, set)) else [value]
+        ids = [v.id if isinstance(v, models.BaseModel) else v for v in values]
+        configs = self.env['mcp.model.config'].sudo().browse([v for v in ids if v])
         return [('model_id', operator, configs.model_id.ids)]
 
     def _operations(self):
@@ -404,7 +414,9 @@ class McpAccessGroupModel(models.Model):
 
     @api.constrains('hidden_field_ids', 'model_id')
     def _check_hidden_fields(self):
-        for line in self:
+        # Odoo 19 runs constraints as superuser; Odoo 17 runs them as the current user,
+        # who may lack Access Rights on ir.model.fields.
+        for line in self.sudo():
             if line.hidden_field_ids.filtered(lambda f: f.model_id != line.model_id):
                 raise ValidationError(_('Hidden fields must belong to the model of the line.'))
             if line.hidden_field_ids.filtered(lambda f: f.name in ('id', 'display_name')):

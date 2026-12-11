@@ -17,11 +17,16 @@ import datetime
 import json
 import re
 
+import babel
+import babel.dates
+import pytz
 from markupsafe import Markup
 
 from odoo.exceptions import AccessError, MissingError, UserError, ValidationError
 from odoo import fields as odoo_fields
-from odoo.fields import Domain
+from odoo.models import READ_GROUP_DISPLAY_FORMAT, READ_GROUP_TIME_GRANULARITY
+from odoo.osv import expression
+from odoo.tools import DEFAULT_SERVER_DATE_FORMAT, DEFAULT_SERVER_DATETIME_FORMAT, get_lang
 
 from .policy import Policy
 
@@ -38,6 +43,15 @@ DOMAIN_OPERATORS = {'=', '!=', '<', '>', '<=', '>=', '=?', 'in', 'not in', 'like
 AGGREGATE_FUNCTIONS = {'sum', 'avg', 'min', 'max', 'count', 'count_distinct'}
 GROUPBY_GRANULARITIES = {'day', 'week', 'month', 'quarter', 'year'}
 _NUMERIC = ('integer', 'float', 'monetary')
+# Odoo 17 sends ids above PostgreSQL's integer range to the database, which fails;
+# Odoo 19 simply finds nothing. Such ids cannot exist, so they are "not found".
+MAX_RECORD_ID = 2 ** 31 - 1
+
+
+def field_accessible(model, field):
+    """Whether the current user may access a field restricted with groups=
+    (Odoo 17 version of Odoo 18's ``field.is_accessible(env)``)."""
+    return model.env.su or not field.groups or model.user_has_groups(field.groups)
 _ORDERED = _NUMERIC + ('date', 'datetime')
 _ANY_STORED = _ORDERED + ('char', 'boolean', 'selection', 'many2one', 'text', 'html')
 AGGREGATE_TYPES = {'sum': _NUMERIC, 'avg': _NUMERIC, 'min': _ORDERED, 'max': _ORDERED,
@@ -83,7 +97,7 @@ class ToolContext:
         model = self.env.registry.get(model_name)
         if model is None or model._abstract or model._transient:
             return False
-        return self.env[model_name].has_access('read')
+        return self.env[model_name].check_access_rights('read', raise_exception=False)
 
     def get_model(self, model_name):
         if not isinstance(model_name, str) or not self.model_allowed(model_name):
@@ -104,7 +118,7 @@ class ToolContext:
                 # computed from a hidden field, here or on a linked model
                 # (e.g. complete_name from name, or res.users.name from the partner name)
                 continue
-            if not model._has_field_access(field, 'read'):
+            if not field_accessible(model, field):
                 continue
             if field.relational and not self.model_allowed(field.comodel_name):
                 continue
@@ -234,7 +248,7 @@ class ToolContext:
 
     def sub_domain(self, comodel, domain):
         """A domain on a linked model, limited to the user's data scope there."""
-        return Domain.AND([Domain(self.check_domain(comodel, domain)), self.scope(comodel)])
+        return expression.AND([self.check_domain(comodel, domain), self.scope(comodel)])
 
     def check_value_type(self, model, field, operator, value, path):
         """Refuse values that do not fit the field, instead of a database error."""
@@ -599,7 +613,7 @@ def _list_fields(ctx, model):
 
 def _search_records(ctx, model, domain=None, fields=None, order=None, limit=None, offset=0):
     Model = ctx.get_model(model)
-    domain = Domain.AND([ctx.check_domain(Model, domain), ctx.scope(Model)])
+    domain = expression.AND([ctx.check_domain(Model, domain), ctx.scope(Model)])
     order = ctx.check_order(Model, order) or ctx.default_order(Model)
     names = ctx.check_fields(Model, fields, ['display_name'])
     limit = ctx.limit(limit)
@@ -622,7 +636,8 @@ def _read_record(ctx, model, id, fields=None):  # noqa: A002 - "id" is the publi
     names = ctx.check_fields(Model, fields, default)
     # search() applies record rules and the group scope: a record the user
     # cannot see is "not found", whether it exists or not.
-    record = Model.search(Domain.AND([[('id', '=', id)], ctx.scope(Model)]), limit=1)
+    record = Model.search(expression.AND([[('id', '=', id)], ctx.scope(Model)]), limit=1) \
+        if id <= MAX_RECORD_ID else Model.browse()
     if not record:
         raise ToolError('Record %s/%s does not exist or you have no access to it.' % (model, id))
     ctx.record_ids = record.ids
@@ -651,7 +666,7 @@ def _read_skipping_refused(record, names):
 
 def _count_records(ctx, model, domain=None, groupby=None, aggregates=None, limit=None):
     Model = ctx.get_model(model)
-    domain = Domain.AND([ctx.check_domain(Model, domain), ctx.scope(Model)])
+    domain = expression.AND([ctx.check_domain(Model, domain), ctx.scope(Model)])
     groupby = groupby or []
     aggregates = aggregates or []
     if not isinstance(groupby, list) or len(groupby) > 3 or not all(isinstance(g, str) for g in groupby):
@@ -683,7 +698,7 @@ def _count_records(ctx, model, domain=None, groupby=None, aggregates=None, limit
         summary = {'count': values[0]}
         summary.update({spec: to_json(v) for spec, v in zip(aggregates, values[1:])})
         return {'model': model, 'summary': summary}
-    groups = Model.formatted_read_group(domain, groupby, ['__count'] + aggregates, limit=limit)
+    groups = _formatted_read_group(Model, domain, groupby, ['__count'] + aggregates, limit=limit)
     rows = []
     for group in groups:
         row = {}
@@ -697,6 +712,56 @@ def _count_records(ctx, model, domain=None, groupby=None, aggregates=None, limit
         row.update({spec: to_json(group.get(spec)) for spec in aggregates})
         rows.append(row)
     return fit_result({'model': model, 'groupby': groupby, 'count': len(rows), 'groups': rows}, 'groups')
+
+
+def _formatted_read_group(Model, domain, groupby, aggregates, limit=None):
+    """Odoo 17 stand-in for Odoo 19's ``formatted_read_group`` (web module).
+
+    Same rows as in Odoo 19: one dict per group, keyed by the group-by and
+    aggregate specs. A many2one value is ``(id, display_name)``; a date or
+    datetime grouped by day/week/month/quarter/year is ``(period start, label)``.
+    """
+    groupby = tuple(groupby)
+    aggregates = tuple(aggregates)
+    rows = Model._read_group(domain, groupby, aggregates, limit=limit, order=', '.join(groupby) or None)
+    formatters = [_groupby_formatter(Model, spec) for spec in groupby]
+    result = []
+    for row in rows:
+        group = {spec: formatter(value) for spec, formatter, value in zip(groupby, formatters, row)}
+        group.update(zip(aggregates, row[len(groupby):]))
+        result.append(group)
+    return result
+
+
+def _groupby_formatter(Model, groupby_spec):
+    """Formatter of one group-by value, as Odoo 19's ``_web_read_group_groupby_formatter``."""
+    field_name, _sep, granularity = groupby_spec.partition(':')
+    field = Model._fields[field_name]
+    if field.type in ('many2one', 'many2many') or field_name == 'id':
+        return lambda value: (value.id, value.sudo().display_name) if value else False
+    if field.type in ('date', 'datetime') and granularity in READ_GROUP_TIME_GRANULARITY:
+        env = Model.env
+        locale = get_lang(env).code
+        fmt = DEFAULT_SERVER_DATETIME_FORMAT if field.type == 'datetime' else DEFAULT_SERVER_DATE_FORMAT
+
+        def formatter_time_granularity(value):
+            if not value:
+                return value
+            range_start = value
+            if field.type == 'datetime':
+                tzinfo = None
+                if env.context.get('tz') in pytz.all_timezones_set:
+                    tzinfo = pytz.timezone(env.context['tz'])
+                    range_start = tzinfo.localize(range_start).astimezone(pytz.utc)
+                label = babel.dates.format_datetime(range_start, format=READ_GROUP_DISPLAY_FORMAT[granularity],
+                                                    tzinfo=tzinfo, locale=locale)
+            else:
+                label = babel.dates.format_date(value, format=READ_GROUP_DISPLAY_FORMAT[granularity],
+                                                locale=locale)
+            return range_start.strftime(fmt), label
+
+        return formatter_time_granularity
+    return lambda value: value
 
 
 def fit_result(result, list_key):

@@ -11,6 +11,8 @@ env['mcp.oauth.code']._gc()
         </field>
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>
+        <field name="numbercall">-1</field>
+        <field name="doall" eval="False"/>
     </record>
     <record id="ir_cron_mcp_expire_changes" model="ir.cron">
         <field name="name">MCP Server: expire pending changes</field>
@@ -19,6 +21,8 @@ env['mcp.oauth.code']._gc()
         <field name="code">model._cron_expire()</field>
         <field name="interval_number">1</field>
         <field name="interval_type">hours</field>
+        <field name="numbercall">-1</field>
+        <field name="doall" eval="False"/>
     </record>
     <record id="seq_mcp_pending_change" model="ir.sequence">
         <field name="name">MCP pending change</field>

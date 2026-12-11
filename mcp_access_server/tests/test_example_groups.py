@@ -59,7 +59,7 @@ class TestExampleGroups(McpHttpCase):
 
     def _expected_models(self, user, example):
         env = self.env(user=user)
-        return {m for m in self.groups[example].model_line_ids.mapped('model') if env[m].has_access('read')}
+        return {m for m in self.groups[example].model_line_ids.mapped('model') if env[m].check_access_rights('read', raise_exception=False)}
 
     # ------------------------------------------------------------------
     def test_each_group_sees_only_its_models(self):

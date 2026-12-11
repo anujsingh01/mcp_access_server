@@ -1,6 +1,6 @@
 # MCP Access Server: user guide
 
-For Odoo 19, Community and Enterprise.
+For Odoo 17, Community and Enterprise.
 
 MCP Access Server lets your staff use Claude and ChatGPT with your Odoo data. Each person signs in as themselves and sees only what their team is allowed to see. An AI app cannot change anything by itself: every change waits until the person confirms it in Odoo, or a manager approves it.
 

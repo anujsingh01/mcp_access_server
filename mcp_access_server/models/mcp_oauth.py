@@ -41,8 +41,8 @@ class McpOAuthApp(models.Model):
     user_count = fields.Integer(compute='_compute_usage', string='Users')
     last_sign_in = fields.Datetime(compute='_compute_usage')
 
-    _match_unique = models.Constraint('UNIQUE (match_type, match_value)',
-                                      'This AI app is already registered.')
+    _sql_constraints = [('match_unique', 'UNIQUE (match_type, match_value)',
+                         'This AI app is already registered.')]
 
     @api.depends('access_request_ids')
     def _compute_access_request_count(self):
@@ -105,7 +105,7 @@ class McpOAuthAppRequest(models.Model):
     attempts = fields.Integer(readonly=True, default=1)
     app_state = fields.Selection(related='app_id.state', string='App status')
 
-    _app_user_unique = models.Constraint('UNIQUE (app_id, user_id)', 'One line per user and AI app.')
+    _sql_constraints = [('app_user_unique', 'UNIQUE (app_id, user_id)', 'One line per user and AI app.')]
 
     @api.model
     def _note(self, app, user):
@@ -133,7 +133,7 @@ class McpOAuthClient(models.Model):
     metadata = fields.Text(readonly=True)
     fetched_date = fields.Datetime(readonly=True)
 
-    _client_id_unique = models.Constraint('UNIQUE (client_id)', 'Client ID must be unique.')
+    _sql_constraints = [('client_id_unique', 'UNIQUE (client_id)', 'Client ID must be unique.')]
 
     def _redirect_uri_list(self):
         self.ensure_one()

@@ -31,7 +31,7 @@ INTERNAL_ERROR = -32603
 HEADER_MISMATCH = -32020
 UNSUPPORTED_VERSION = -32022
 
-SERVER_INFO = {'name': 'odoo-mcp-access-server', 'title': 'Odoo MCP Access Server', 'version': '19.0.1.0.0'}
+SERVER_INFO = {'name': 'odoo-mcp-access-server', 'title': 'Odoo MCP Access Server', 'version': '17.0.1.0.0'}
 INSTRUCTIONS = (
     'This server gives access to Odoo business data as the signed-in Odoo user. '
     'Start with list_models to find a model, then list_fields to see its fields, then '

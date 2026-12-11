@@ -121,7 +121,8 @@ class McpPendingChange(models.Model):
             return '#%s' % record_id
         record = self.env[model_name].browse(record_id)
         try:
-            record.check_access('read')
+            record.check_access_rights('read')
+            record.check_access_rule('read')
             return record.display_name or '#%s' % record_id
         except (AccessError, MissingError):
             return '#%s' % record_id
